@@ -171,9 +171,9 @@ dependencies = [
 
 [[package]]
 name = "brz-redis"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ee464c4a6ea6dcf4cfb973ff5687af4c626202e89cea30487ce05af413d57482"
+checksum = "8629a93ce9ff7c11b91ccb2ef3ddd265a2df0ba50491e9cd6e152ab6db6c7a60"
 dependencies = [
  "arc-swap",
  "brz-net",
