@@ -61,7 +61,7 @@ impl PolicyStore {
         let mut command = cmd("HGET");
         command.arg(&self.counts_key).arg(api);
         let value: Value = redis
-            .command(command)
+            .command(&brz_ctx::Context::default(), command)
             .await
             .map_err(AdmissionError::backend)?;
         match value {
@@ -86,7 +86,7 @@ impl PolicyStore {
         let mut command = cmd("HINCRBY");
         command.arg(&self.counts_key).arg(api).arg(1);
         let value: Value = redis
-            .command(command)
+            .command(&brz_ctx::Context::default(), command)
             .await
             .map_err(AdmissionError::backend)?;
         if !matches!(value, Value::Int(count) if count > 0) {
@@ -104,6 +104,7 @@ impl PolicyStore {
         let limit = limit.to_string();
         let result: Value = redis
             .eval(
+                &brz_ctx::Context::default(),
                 TRY_INCREMENT,
                 &[self.counts_key.as_str()],
                 &[api, limit.as_str()],
@@ -124,7 +125,7 @@ impl PolicyStore {
             let mut command = cmd("GET");
             command.arg(&self.key);
             let value: Value = redis
-                .command(command)
+                .command(&brz_ctx::Context::default(), command)
                 .await
                 .map_err(AdmissionError::backend)?;
             let raw = match value {

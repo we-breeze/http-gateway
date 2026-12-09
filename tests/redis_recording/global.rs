@@ -225,7 +225,13 @@ fn global_pool_admits_concurrent_requests_and_recovers_only_expired_tokens() {
             .arg(format!("{prefix}:inflight"))
             .arg(0)
             .arg(one.token());
-        assert_eq!(redis.command::<i64>(expire_one).await.unwrap(), 0);
+        assert_eq!(
+            redis
+                .command::<i64>(&brz_ctx::Context::default(), expire_one)
+                .await
+                .unwrap(),
+            0
+        );
         assert!(!second.renew(&one).await.unwrap());
         assert!(!second.complete(&one).await.unwrap());
         let three = acquired(second.try_acquire_global_request("/three").await.unwrap());
@@ -233,7 +239,12 @@ fn global_pool_admits_concurrent_requests_and_recovers_only_expired_tokens() {
         assert!(first.owns(&three).await.unwrap());
         assert!(first.complete(&three).await.unwrap());
         assert!(second.complete(&two).await.unwrap());
-        assert!(!redis.exists(format!("{prefix}:inflight")).await.unwrap());
+        assert!(
+            !redis
+                .exists(&brz_ctx::Context::default(), format!("{prefix}:inflight"))
+                .await
+                .unwrap()
+        );
         assert!(registration.unregister().await.unwrap());
     });
 }
@@ -277,10 +288,18 @@ fn global_admission_requires_explicit_protocol_even_at_capacity_one() {
             global.try_acquire_global_request("/other").await.unwrap(),
             AcquireOutcome::Busy
         ));
-        assert!(redis.exists(format!("{prefix}:inflight")).await.unwrap());
+        assert!(
+            redis
+                .exists(&brz_ctx::Context::default(), format!("{prefix}:inflight"))
+                .await
+                .unwrap()
+        );
         assert!(
             !redis
-                .exists(format!("{prefix}:inflight:existing-scope"))
+                .exists(
+                    &brz_ctx::Context::default(),
+                    format!("{prefix}:inflight:existing-scope")
+                )
                 .await
                 .unwrap()
         );
@@ -298,7 +317,14 @@ fn concurrent_global_admissions_keep_exact_api_quota_and_release_rejected_slots(
         let registration = register(redis.clone(), &url_key, 2);
         assert!(registration.register().await.unwrap());
         let policy_key = format!("{prefix}:api-policy");
-        redis.set(&policy_key, r#"{"case-limit":1}"#).await.unwrap();
+        redis
+            .set(
+                &brz_ctx::Context::default(),
+                &policy_key,
+                r#"{"case-limit":1}"#,
+            )
+            .await
+            .unwrap();
         let provider = RedisAdmissionProvider::new(redis.clone(), &prefix, &url_key).unwrap();
         provider.load_policy().await.unwrap();
         let (first, second) = tokio::join!(
@@ -314,7 +340,13 @@ fn concurrent_global_admissions_keep_exact_api_quota_and_release_rejected_slots(
         assert!(provider.complete(&ticket).await.unwrap());
         assert!(provider.complete(&other).await.unwrap());
         assert!(registration.unregister().await.unwrap());
-        redis.del(&policy_key).await.unwrap();
-        redis.del(format!("{prefix}:api-counts")).await.unwrap();
+        redis
+            .del(&brz_ctx::Context::default(), &policy_key)
+            .await
+            .unwrap();
+        redis
+            .del(&brz_ctx::Context::default(), format!("{prefix}:api-counts"))
+            .await
+            .unwrap();
     });
 }

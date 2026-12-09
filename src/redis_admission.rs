@@ -197,7 +197,7 @@ impl<R: Redis + 'static> RedisAdmissionProvider<R> {
         command.arg(self.key(ticket.scope()));
         let result: Value = self
             .redis
-            .command(command)
+            .command(&brz_ctx::Context::default(), command)
             .await
             .map_err(AdmissionError::backend)?;
         match result {
@@ -218,7 +218,7 @@ impl<R: Redis + 'static> RedisAdmissionProvider<R> {
         let key = self.key(ticket.scope());
         let result: Value = self
             .redis
-            .eval(script, &[key.as_str()], args)
+            .eval(&brz_ctx::Context::default(), script, &[key.as_str()], args)
             .await
             .map_err(AdmissionError::backend)?;
         transition_result(result)
@@ -271,7 +271,7 @@ impl<R: Redis + 'static> RedisAdmissionProvider<R> {
         // Route discovery to the writer, avoiding stale replica reads.
         let result: Value = self
             .redis
-            .command(lookup)
+            .command(&brz_ctx::Context::default(), lookup)
             .await
             .map_err(AdmissionError::backend)?;
         let endpoint = match result {
@@ -407,7 +407,7 @@ async fn reserve<R: Redis>(
     let mut command = cmd("SET");
     command.arg(key).arg(token).arg("NX").arg("PX").arg(ttl_ms);
     let result: Value = redis
-        .command(command)
+        .command(&brz_ctx::Context::default(), command)
         .await
         .map_err(AdmissionError::backend)?;
     // Only Redis' explicit NX rejection is Busy. Unknown replies are errors.

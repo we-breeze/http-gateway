@@ -223,7 +223,7 @@ async fn read_limit<R: Redis>(redis: &R, key: &str) -> Result<usize, AdmissionEr
     let mut lookup = cmd("GET");
     lookup.arg(key); // Writer-side lookup; replicas may lag configuration changes.
     let result: Value = redis
-        .command(lookup)
+        .command(&brz_ctx::Context::default(), lookup)
         .await
         .map_err(AdmissionError::backend)?;
     match result {
@@ -271,7 +271,7 @@ async fn transition<R: Redis>(
     args: &[&str],
 ) -> Result<bool, AdmissionError> {
     let result: Value = redis
-        .eval(script, &[key], args)
+        .eval(&brz_ctx::Context::default(), script, &[key], args)
         .await
         .map_err(AdmissionError::backend)?;
     match result {

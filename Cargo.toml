@@ -8,12 +8,13 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/we-breeze/http-gateway"
 
 [dependencies]
+brz-ctx = { version = "0.1.0", optional = true }
 arc-swap = { version = "1", optional = true }
-brz-http-server = { version = "=0.0.34", features = ["hyper"], optional = true }
+brz-http-server = { version = "=0.0.35", features = ["hyper"], optional = true }
 brz-http-cors = { version = "=0.0.6", optional = true }
 bytes = { version = "1", optional = true }
 brz-http-router = { version = "=0.1.4", optional = true }
-brz-redis = { version = "=0.0.21", optional = true }
+brz-redis = { version = "=0.0.22", optional = true }
 http = "1"
 http-body-util = { version = "0.1", optional = true }
 hyper = { version = "1", features = ["client", "http1", "server"], optional = true }
@@ -39,7 +40,7 @@ http-gateway = [
 route-config = ["dep:brz-http-router", "dep:serde", "dep:toml"]
 fallback-log = ["http-gateway"]
 redis-recording = [
-    "dep:arc-swap", "dep:brz-http-router", "dep:brz-redis", "dep:bytes", "dep:rand",
+    "dep:arc-swap", "dep:brz-http-router", "dep:brz-redis", "dep:brz-ctx", "dep:bytes", "dep:rand",
     "dep:serde", "dep:serde_json", "dep:sha1", "dep:tokio", "dep:tracing",
 ]
 

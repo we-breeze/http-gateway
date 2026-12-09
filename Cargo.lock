@@ -66,6 +66,7 @@ name = "brz-http-gateway"
 version = "0.2.21"
 dependencies = [
  "arc-swap",
+ "brz-ctx",
  "brz-http-cors",
  "brz-http-router",
  "brz-http-server",
@@ -98,9 +99,9 @@ dependencies = [
 
 [[package]]
 name = "brz-http-server"
-version = "0.0.34"
+version = "0.0.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f1de32babc2471c9ca39c312c8989b90b38c37d7101eadae4f5135803e81d5f"
+checksum = "439458522c5182f53812b7779afbb105daebd3d0da593b9ec3731ddbfae4429f"
 dependencies = [
  "brz-ctx",
  "brz-ds",
@@ -181,11 +182,12 @@ dependencies = [
 
 [[package]]
 name = "brz-redis"
-version = "0.0.21"
+version = "0.0.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05cb61132dfbfaca137b23a8b434979806ce02157420784c49d5085f9a720585"
+checksum = "3e81aed64c578bb403a634ec143eb2c1ae431a1fed5bbffaee169049a5273282"
 dependencies = [
  "arc-swap",
+ "brz-ctx",
  "brz-net",
  "bytes",
  "enum_dispatch",

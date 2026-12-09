@@ -16,7 +16,7 @@ pub(super) async fn load<R: Redis>(redis: &R) -> Result<(), AdmissionError> {
     let mut command = cmd("SCRIPT");
     command.arg("LOAD").arg(SCRIPT);
     let digest: String = redis
-        .command(command)
+        .command(&brz_ctx::Context::default(), command)
         .await
         .map_err(AdmissionError::backend)?;
     if digest == SCRIPT_SHA.as_str() {
@@ -32,7 +32,7 @@ pub(super) async fn ensure_loaded<R: Redis>(redis: &R) -> Result<(), AdmissionEr
     let mut command = cmd("SCRIPT");
     command.arg("EXISTS").arg(SCRIPT_SHA.as_str());
     let exists: Vec<bool> = redis
-        .command(command)
+        .command(&brz_ctx::Context::default(), command)
         .await
         .map_err(AdmissionError::backend)?;
     match exists.as_slice() {
@@ -63,6 +63,7 @@ pub(super) async fn transition<R: Redis>(
     let limit = max_inflight.to_string();
     let result: Value = redis
         .evalsha(
+            &brz_ctx::Context::default(),
             SCRIPT_SHA.as_str(),
             &[key],
             &[operation, token, ttl.as_str(), limit.as_str(), now.as_str()],
