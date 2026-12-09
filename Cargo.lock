@@ -34,10 +34,11 @@ dependencies = [
 
 [[package]]
 name = "brz-ctx"
-version = "0.1.0"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f6776c17780edf98fd83b139098d529a6e7b9f671f46013f3e1d2e9e6ab7408"
+checksum = "cdf5e48c1bcf27db56b9b5df27b785567d524f57518c16ad643ebe568f05e82c"
 dependencies = [
+ "tokio",
  "uuid",
 ]
 
@@ -66,7 +67,6 @@ name = "brz-http-gateway"
 version = "0.2.22"
 dependencies = [
  "arc-swap",
- "brz-ctx",
  "brz-http-cors",
  "brz-http-router",
  "brz-http-server",
@@ -99,9 +99,9 @@ dependencies = [
 
 [[package]]
 name = "brz-http-server"
-version = "0.0.35"
+version = "0.0.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "439458522c5182f53812b7779afbb105daebd3d0da593b9ec3731ddbfae4429f"
+checksum = "7c3648736ea50277fa9d08b60bc3bd0e83a957c56af1eb5a73c8417c6fa331d9"
 dependencies = [
  "brz-ctx",
  "brz-ds",
@@ -109,6 +109,7 @@ dependencies = [
  "brz-http-router",
  "brz-io",
  "brz-json",
+ "brz-replay",
  "bytes",
  "form_urlencoded",
  "futures-util",
@@ -182,13 +183,14 @@ dependencies = [
 
 [[package]]
 name = "brz-redis"
-version = "0.0.22"
+version = "0.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e81aed64c578bb403a634ec143eb2c1ae431a1fed5bbffaee169049a5273282"
+checksum = "7b851695f3b419489f85e00d137b190e1da93f4b036b153009d7d35d31c6312d"
 dependencies = [
  "arc-swap",
  "brz-ctx",
  "brz-net",
+ "brz-replay",
  "bytes",
  "enum_dispatch",
  "futures-util",
@@ -200,6 +202,19 @@ dependencies = [
  "ryu",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "brz-replay"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72020d4b34543cf5269cd0c1d16ac3201fd288262f4b10706c18d42c8fb5a30b"
+dependencies = [
+ "brz-ctx",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
 ]
 
 [[package]]
@@ -503,9 +518,9 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "js-sys"
-version = "0.3.107"
+version = "0.3.106"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a"
+checksum = "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5"
 dependencies = [
  "cfg-if",
  "futures-util",
@@ -826,6 +841,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1082,11 +1108,12 @@ checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
 
 [[package]]
 name = "wasm-bindgen"
-version = "0.2.130"
+version = "0.2.129"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c"
+checksum = "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409"
 dependencies = [
  "cfg-if",
+ "once_cell",
  "rustversion",
  "wasm-bindgen-macro",
  "wasm-bindgen-shared",
@@ -1094,9 +1121,9 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro"
-version = "0.2.130"
+version = "0.2.129"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9"
+checksum = "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535"
 dependencies = [
  "quote",
  "wasm-bindgen-macro-support",
@@ -1104,9 +1131,9 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro-support"
-version = "0.2.130"
+version = "0.2.129"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ca4b54280e455bd831e33a6b8e734baf432fe63fbc35c42ac14ce67a043a53a"
+checksum = "6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7"
 dependencies = [
  "bumpalo",
  "proc-macro2",
@@ -1117,9 +1144,9 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-shared"
-version = "0.2.130"
+version = "0.2.129"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
+checksum = "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6"
 dependencies = [
  "unicode-ident",
 ]

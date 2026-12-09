@@ -23,14 +23,7 @@ async fn provider(prefix: &str, ttl: Duration) -> Option<RedisAdmissionProvider>
     .await
     .unwrap();
     let url_key = format!("{prefix}:recorder-url");
-    redis
-        .set(
-            &brz_ctx::Context::default(),
-            &url_key,
-            "http://127.0.0.1:9001",
-        )
-        .await
-        .unwrap();
+    redis.set(&url_key, "http://127.0.0.1:9001").await.unwrap();
     Some(RedisAdmissionProvider::with_ttl(redis, prefix, url_key, ttl).unwrap())
 }
 
@@ -113,50 +106,23 @@ mod cases {
         let key = format!("{prefix}:inflight:writes");
         let mut shorten = cmd("PEXPIRE");
         shorten.arg(&key).arg(1000);
-        assert_eq!(
-            redis
-                .command::<i64>(&brz_ctx::Context::default(), shorten)
-                .await
-                .unwrap(),
-            1
-        );
+        assert_eq!(redis.command::<i64>(shorten).await.unwrap(), 1);
         assert!(provider.renew(&ticket).await.unwrap());
         let mut ttl = cmd("PTTL");
         ttl.arg(&key);
-        assert!(
-            redis
-                .command::<i64>(&brz_ctx::Context::default(), ttl)
-                .await
-                .unwrap()
-                > 4000
-        );
+        assert!(redis.command::<i64>(ttl).await.unwrap() > 4000);
 
         assert!(provider.complete(&ticket).await.unwrap());
         assert!(!provider.renew(&ticket).await.unwrap());
-        assert!(
-            !redis
-                .exists(&brz_ctx::Context::default(), &key)
-                .await
-                .unwrap()
-        );
+        assert!(!redis.exists(&key).await.unwrap());
         let next = acquire(&provider, "writes").await;
         let mut shorten = cmd("PEXPIRE");
         shorten.arg(&key).arg(1000);
-        redis
-            .command::<i64>(&brz_ctx::Context::default(), shorten)
-            .await
-            .unwrap();
+        redis.command::<i64>(shorten).await.unwrap();
         assert!(!provider.renew(&ticket).await.unwrap());
         let mut ttl = cmd("PTTL");
         ttl.arg(&key);
-        assert!(
-            (1..=1000).contains(
-                &redis
-                    .command::<i64>(&brz_ctx::Context::default(), ttl)
-                    .await
-                    .unwrap()
-            )
-        );
+        assert!((1..=1000).contains(&redis.command::<i64>(ttl).await.unwrap()));
         assert!(provider.owns(&next).await.unwrap());
         assert!(provider.complete(&next).await.unwrap());
     }
@@ -219,13 +185,7 @@ mod cases {
         assert!(first.renew().await.unwrap());
         let mut ttl = cmd("PTTL");
         ttl.arg(&key);
-        assert!(
-            redis
-                .command::<i64>(&brz_ctx::Context::default(), ttl)
-                .await
-                .unwrap()
-                > 20_000
-        );
+        assert!(redis.command::<i64>(ttl).await.unwrap() > 20_000);
         assert!(first.unregister().await.unwrap());
         assert!(second.register().await.unwrap());
         assert!(!first.renew().await.unwrap());
@@ -269,11 +229,7 @@ mod cases {
         .unwrap();
         assert!(first.register().await.unwrap());
         tokio::time::timeout(Duration::from_secs(2), async {
-            while redis
-                .exists(&brz_ctx::Context::default(), &key)
-                .await
-                .unwrap()
-            {
+            while redis.exists(&key).await.unwrap() {
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
         })
@@ -329,7 +285,6 @@ mod cases {
             .unwrap();
         redis
             .set(
-                &brz_ctx::Context::default(),
                 format!("{prefix}:recorder-url"),
                 format!("http://{recorder_address}"),
             )
@@ -600,31 +555,14 @@ mod cases {
         ));
         assert!(
             !redis
-                .exists(
-                    &brz_ctx::Context::default(),
-                    format!("{prefix}:inflight:writes")
-                )
+                .exists(format!("{prefix}:inflight:writes"))
                 .await
                 .unwrap()
         );
-        redis
-            .set(
-                &brz_ctx::Context::default(),
-                &url_key,
-                "https://127.0.0.1:9001",
-            )
-            .await
-            .unwrap();
+        redis.set(&url_key, "https://127.0.0.1:9001").await.unwrap();
         let invalid = RedisAdmissionProvider::new(redis.clone(), &prefix, &url_key).unwrap();
         assert!(invalid.try_acquire("writes").await.is_err());
-        redis
-            .set(
-                &brz_ctx::Context::default(),
-                &url_key,
-                "http://127.0.0.1:9001",
-            )
-            .await
-            .unwrap();
+        redis.set(&url_key, "http://127.0.0.1:9001").await.unwrap();
         for cached in [&provider, &invalid] {
             assert!(matches!(
                 cached.try_acquire("writes").await.unwrap(),
@@ -639,16 +577,10 @@ mod cases {
         );
         let mut ttl = cmd("PTTL");
         ttl.arg(format!("{prefix}:inflight:writes"));
-        let ttl: i64 = redis
-            .command(&brz_ctx::Context::default(), ttl)
-            .await
-            .unwrap();
+        let ttl: i64 = redis.command(ttl).await.unwrap();
         assert!((55_000..=60_000).contains(&ttl));
         assert!(provider.complete(&ticket).await.unwrap());
-        redis
-            .del(&brz_ctx::Context::default(), url_key)
-            .await
-            .unwrap();
+        redis.del(url_key).await.unwrap();
     }
 
     fn lease_config(instance: &str) -> GatewayLeaseConfig {
@@ -663,11 +595,7 @@ mod cases {
             .await
             .unwrap();
         redis
-            .set(
-                &brz_ctx::Context::default(),
-                format!("{prefix}:max-gateways"),
-                limit.to_string(),
-            )
+            .set(format!("{prefix}:max-gateways"), limit.to_string())
             .await
             .unwrap();
         redis
@@ -869,7 +797,7 @@ mod cases {
             .await
             .unwrap();
         let key = format!("{prefix}:gateway:0");
-        let original: Option<String> = redis.get(&brz_ctx::Context::default(), &key).await.unwrap();
+        let original: Option<String> = redis.get(&key).await.unwrap();
         assert!(original.unwrap().starts_with("gateway:"));
         let mut replace = cmd("SET");
         replace
@@ -877,25 +805,15 @@ mod cases {
             .arg("replacement:token")
             .arg("PX")
             .arg(3000);
-        let _: brz_redis::Value = redis
-            .command(&brz_ctx::Context::default(), replace)
-            .await
-            .unwrap();
+        let _: brz_redis::Value = redis.command(replace).await.unwrap();
         wait_until(|| !provider.is_participating()).await;
         assert_eq!(
-            redis
-                .get::<_, String>(&brz_ctx::Context::default(), &key)
-                .await
-                .unwrap()
-                .as_deref(),
+            redis.get::<_, String>(&key).await.unwrap().as_deref(),
             Some("replacement:token")
         );
         let mut ttl = cmd("PTTL");
         ttl.arg(&key);
-        let ttl: i64 = redis
-            .command(&brz_ctx::Context::default(), ttl)
-            .await
-            .unwrap();
+        let ttl: i64 = redis.command(ttl).await.unwrap();
         assert!(
             ttl > 2000,
             "old gateway must not renew the replacement token with its own 900ms TTL"
@@ -996,37 +914,17 @@ mod cases {
         // A missing central configuration does not enable a local default N.
         tokio::time::sleep(Duration::from_millis(500)).await;
         assert_eq!(count(), 0);
-        assert!(
-            !redis
-                .exists(&brz_ctx::Context::default(), format!("{prefix}:gateway:0"))
-                .await
-                .unwrap()
-        );
+        assert!(!redis.exists(format!("{prefix}:gateway:0")).await.unwrap());
 
-        redis
-            .set(&brz_ctx::Context::default(), &key, "1")
-            .await
-            .unwrap();
+        redis.set(&key, "1").await.unwrap();
         wait_until(|| count() == 1).await;
-        redis
-            .set(&brz_ctx::Context::default(), &key, "3")
-            .await
-            .unwrap();
+        redis.set(&key, "3").await.unwrap();
         wait_until(|| count() == 3).await;
-        redis
-            .set(&brz_ctx::Context::default(), &key, "1")
-            .await
-            .unwrap();
+        redis.set(&key, "1").await.unwrap();
         wait_until(|| count() == 1).await;
         tokio::time::timeout(Duration::from_secs(2), async {
-            while redis
-                .exists(&brz_ctx::Context::default(), format!("{prefix}:gateway:1"))
-                .await
-                .unwrap()
-                || redis
-                    .exists(&brz_ctx::Context::default(), format!("{prefix}:gateway:2"))
-                    .await
-                    .unwrap()
+            while redis.exists(format!("{prefix}:gateway:1")).await.unwrap()
+                || redis.exists(format!("{prefix}:gateway:2")).await.unwrap()
             {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
@@ -1034,10 +932,7 @@ mod cases {
         .await
         .unwrap();
 
-        redis
-            .set(&brz_ctx::Context::default(), &key, "0")
-            .await
-            .unwrap();
+        redis.set(&key, "0").await.unwrap();
         wait_until(|| count() == 0).await;
         for gateway in &gateways {
             assert!(matches!(
@@ -1045,24 +940,15 @@ mod cases {
                 AcquireOutcome::NotParticipant
             ));
         }
-        redis.del(&brz_ctx::Context::default(), &key).await.unwrap();
+        redis.del(&key).await.unwrap();
         tokio::time::sleep(Duration::from_millis(500)).await;
         assert_eq!(count(), 0);
 
-        redis
-            .set(&brz_ctx::Context::default(), &key, "2")
-            .await
-            .unwrap();
+        redis.set(&key, "2").await.unwrap();
         wait_until(|| count() == 2).await;
-        redis
-            .set(&brz_ctx::Context::default(), &key, "invalid")
-            .await
-            .unwrap();
+        redis.set(&key, "invalid").await.unwrap();
         wait_until(|| count() == 0).await;
-        redis
-            .set(&brz_ctx::Context::default(), &key, "2")
-            .await
-            .unwrap();
+        redis.set(&key, "2").await.unwrap();
         wait_until(|| count() == 2).await;
     }
 
@@ -1123,16 +1009,8 @@ mod cases {
         wait_until(|| first.is_participating() && second.is_participating()).await;
         let first_key = format!("{prefix}:gateway:0");
         let second_key = format!("{prefix}:gateway:1");
-        let first_owner = redis
-            .get::<_, String>(&brz_ctx::Context::default(), &first_key)
-            .await
-            .unwrap()
-            .unwrap();
-        let second_owner = redis
-            .get::<_, String>(&brz_ctx::Context::default(), &second_key)
-            .await
-            .unwrap()
-            .unwrap();
+        let first_owner = redis.get::<_, String>(&first_key).await.unwrap().unwrap();
+        let second_owner = redis.get::<_, String>(&second_key).await.unwrap().unwrap();
         let first_id = first_owner.rsplit_once(':').unwrap().0;
         let second_id = second_owner.rsplit_once(':').unwrap().0;
         assert!(!first_id.trim().is_empty());
@@ -1148,16 +1026,12 @@ mod cases {
         tokio::time::sleep(Duration::from_millis(1100)).await;
         assert!(cloned.is_participating() && second.is_participating());
         assert_eq!(
-            redis
-                .get::<_, String>(&brz_ctx::Context::default(), &first_key)
-                .await
-                .unwrap()
-                .as_deref(),
+            redis.get::<_, String>(&first_key).await.unwrap().as_deref(),
             Some(first_owner.as_str())
         );
         assert_eq!(
             redis
-                .get::<_, String>(&brz_ctx::Context::default(), &second_key)
+                .get::<_, String>(&second_key)
                 .await
                 .unwrap()
                 .as_deref(),

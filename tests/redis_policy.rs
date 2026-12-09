@@ -629,17 +629,9 @@ mod cases {
         let url_key = format!("{prefix}:url");
         let policy_key = format!("{prefix}:api-policy");
         let counts_key = format!("{prefix}:api-counts");
+        redis.set(&url_key, "http://127.0.0.1:9001").await.unwrap();
         redis
             .set(
-                &brz_ctx::Context::default(),
-                &url_key,
-                "http://127.0.0.1:9001",
-            )
-            .await
-            .unwrap();
-        redis
-            .set(
-                &brz_ctx::Context::default(),
                 &policy_key,
                 r#"{"case-limit":3,"includes":[{"path":"/api/:id","match":"exact"}]}"#,
             )
@@ -669,10 +661,7 @@ mod cases {
         }
         let mut count = cmd("HGET");
         count.arg(&counts_key).arg("/api/:id");
-        let count: String = redis
-            .command(&brz_ctx::Context::default(), count)
-            .await
-            .unwrap();
+        let count: String = redis.command(count).await.unwrap();
         assert_eq!(count, "3");
         assert!(matches!(
             first
@@ -681,10 +670,7 @@ mod cases {
                 .unwrap(),
             AcquireOutcome::QuotaExhausted
         ));
-        redis
-            .del(&brz_ctx::Context::default(), &counts_key)
-            .await
-            .unwrap();
+        redis.del(&counts_key).await.unwrap();
         let admission = ticket(
             first
                 .try_acquire_request("all-apis", "/api/new-round")
@@ -698,10 +684,7 @@ mod cases {
             .arg(&policy_key)
             .arg(&counts_key)
             .arg(format!("{prefix}:inflight:all-apis"));
-        let _: Value = redis
-            .command(&brz_ctx::Context::default(), cleanup)
-            .await
-            .unwrap();
+        let _: Value = redis.command(cleanup).await.unwrap();
     }
 }
 

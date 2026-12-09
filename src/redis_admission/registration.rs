@@ -97,7 +97,6 @@ impl<R: Redis> RecorderRegistration<R> {
         let result: Value = self
             .redis
             .eval(
-                &brz_ctx::Context::default(),
                 script,
                 &[self.key.as_str()],
                 &[self.value.as_str(), ttl.as_str()],
