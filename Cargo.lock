@@ -34,9 +34,9 @@ dependencies = [
 
 [[package]]
 name = "brz-ctx"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cdf5e48c1bcf27db56b9b5df27b785567d524f57518c16ad643ebe568f05e82c"
+checksum = "9d0ad749cd0f28d1cc1aba02df160f7e322c88da3e63c2fcd25de94803262645"
 dependencies = [
  "tokio",
  "uuid",
@@ -99,9 +99,9 @@ dependencies = [
 
 [[package]]
 name = "brz-http-server"
-version = "0.0.36"
+version = "0.0.37"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c3648736ea50277fa9d08b60bc3bd0e83a957c56af1eb5a73c8417c6fa331d9"
+checksum = "9aca0fb044f28b379d32524ca677de67942a6b5a13accf45eeee28982e95271c"
 dependencies = [
  "brz-ctx",
  "brz-ds",
@@ -183,9 +183,9 @@ dependencies = [
 
 [[package]]
 name = "brz-redis"
-version = "0.0.23"
+version = "0.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b851695f3b419489f85e00d137b190e1da93f4b036b153009d7d35d31c6312d"
+checksum = "4242ac30c194ba0375099f752ffeefa281d5cb551005eea50744e29417edf968"
 dependencies = [
  "arc-swap",
  "brz-ctx",
