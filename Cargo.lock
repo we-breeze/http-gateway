@@ -18,6 +18,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
+name = "autocfg"
+version = "1.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -44,9 +50,9 @@ dependencies = [
 
 [[package]]
 name = "brz-ds"
-version = "0.0.7"
+version = "0.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35d3c5e94c046c4d6e243fc1819b7cbbeacee1ff8cd070cca0d52ab494e8bb4b"
+checksum = "d93fd430b8d4cd99be46d88815884e2b1e0dbb5e55c5d9a7a1e24fa6d706ddbd"
 dependencies = [
  "crossbeam-utils",
  "mimalloc",
@@ -99,9 +105,9 @@ dependencies = [
 
 [[package]]
 name = "brz-http-server"
-version = "0.0.37"
+version = "0.0.39"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9aca0fb044f28b379d32524ca677de67942a6b5a13accf45eeee28982e95271c"
+checksum = "5482b610d969d1c0265fc492778cb6735cca09d03fea6a33713d812c6b9970f9"
 dependencies = [
  "brz-ctx",
  "brz-ds",
@@ -131,9 +137,9 @@ dependencies = [
 
 [[package]]
 name = "brz-io"
-version = "0.0.8"
+version = "0.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e49224e97f9e3095892330a671af79b2210eaf705a091873f381dfbef2f2c0a9"
+checksum = "62501a4e54c891da59a43512852cddcc18f6eb2c5d1c65cac44c66be70c0f121"
 dependencies = [
  "brz-ds",
  "elsa",
@@ -142,9 +148,9 @@ dependencies = [
 
 [[package]]
 name = "brz-json"
-version = "0.0.11"
+version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f08c252822a656f62ceb8e730eafb15ea76d2cac1e4dbae163c33614806e7612"
+checksum = "bf3a6779df65a7767f79eb6c123dd3835e047a9218aa1e57508d4fc6b60ca0f9"
 dependencies = [
  "brz-io",
  "brz-json-macros",
@@ -155,9 +161,9 @@ dependencies = [
 
 [[package]]
 name = "brz-json-macros"
-version = "0.0.11"
+version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67c33161a31f0c95295c2cef023172ce49dc93c1561cbda3aeddffdb797367b5"
+checksum = "85c135e090d24084acb4073ddbe6e4da5c8c1f3e6d6aaaf58068bc545986db80"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -167,9 +173,9 @@ dependencies = [
 
 [[package]]
 name = "brz-net"
-version = "0.0.8"
+version = "0.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8b8b9eed63aff8293189dc925715f973d09115b48292751a6e851f2e0b247d0"
+checksum = "b4d2f0578a38fc40f2489cbc003f5a68ec871156df4c0c9dcd8c3b204a4ca059"
 dependencies = [
  "arc-swap",
  "atomic-waker",
@@ -183,9 +189,9 @@ dependencies = [
 
 [[package]]
 name = "brz-redis"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4242ac30c194ba0375099f752ffeefa281d5cb551005eea50744e29417edf968"
+checksum = "7e4a2b03d2ae645d5c3c560dc1918fa623b698ec67e519745915b9a6f2f4a528"
 dependencies = [
  "arc-swap",
  "brz-ctx",
@@ -206,15 +212,19 @@ dependencies = [
 
 [[package]]
 name = "brz-replay"
-version = "0.1.7"
+version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72020d4b34543cf5269cd0c1d16ac3201fd288262f4b10706c18d42c8fb5a30b"
+checksum = "baef5df468e1c1f8fa2d61e316f357923495d4c70ceaccfbd8552d467ac85694"
 dependencies = [
  "brz-ctx",
+ "brz-ds",
+ "chrono",
+ "futures-util",
  "serde",
  "serde_json",
  "sha2",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -244,6 +254,15 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "chrono"
+version = "0.4.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "cpufeatures"
@@ -610,6 +629,15 @@ dependencies = [
  "mime",
  "spin",
  "version_check",
+]
+
+[[package]]
+name = "num-traits"
+version = "0.2.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+dependencies = [
+ "autocfg",
 ]
 
 [[package]]
