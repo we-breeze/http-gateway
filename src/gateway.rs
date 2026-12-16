@@ -94,6 +94,7 @@ pub struct Gateway<S> {
     routes: RouteTable,
     matched: S,
     fallback: FallbackProxy,
+    fallback_gateway: Option<std::sync::Arc<Gateway<OriginService>>>,
     admission: AdmissionRegistry,
     recording_admission: Option<RecordingAdmission>,
     cors: Option<crate::Cors>,
@@ -145,6 +146,7 @@ where
             routes,
             matched,
             fallback: FallbackProxy::new(fallback_origin)?,
+            fallback_gateway: None,
             admission,
             recording_admission: None,
             cors: None,
@@ -218,6 +220,14 @@ where
     #[must_use]
     pub fn routes(&self) -> &RouteTable {
         &self.routes
+    }
+
+    /// Apply an independent admission policy only on a selection miss.
+    /// A response from the selected service is always final, including a 404.
+    #[must_use]
+    pub fn with_fallback_gateway(mut self, fallback: Gateway<OriginService>) -> Self {
+        self.fallback_gateway = Some(std::sync::Arc::new(fallback));
+        self
     }
 
     pub async fn handle(
@@ -313,7 +323,7 @@ where
             }
         }
         #[cfg(feature = "fallback-log")]
-        let fallback_log = (!matched).then(|| {
+        let fallback_log = (!matched && self.fallback_gateway.is_none()).then(|| {
             let target = request
                 .uri()
                 .path_and_query()
@@ -333,6 +343,8 @@ where
         });
         let mut response = if matched {
             self.matched.call(request, peer_addr).await
+        } else if let Some(gateway) = &self.fallback_gateway {
+            Box::pin(gateway.handle(request, peer_addr)).await
         } else {
             self.fallback.forward(request, peer_addr).await
         };

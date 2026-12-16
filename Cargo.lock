@@ -105,9 +105,9 @@ dependencies = [
 
 [[package]]
 name = "brz-http-server"
-version = "0.0.39"
+version = "0.0.41"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5482b610d969d1c0265fc492778cb6735cca09d03fea6a33713d812c6b9970f9"
+checksum = "9f8411f009e59a77dae5b9c99ce0044ed279ea4b965c62dbfea3efcb3b57e3d5"
 dependencies = [
  "brz-ctx",
  "brz-ds",

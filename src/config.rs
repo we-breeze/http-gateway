@@ -88,9 +88,20 @@ impl AdmissionRule {
     }
 }
 
+type Selector = dyn Fn(&Method, &str) -> bool + Send + Sync;
+
+#[derive(Clone)]
+struct Registered(Arc<Selector>);
+impl std::fmt::Debug for Registered {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("registered routes")
+    }
+}
+
 /// Validated route table shared by gateway connections.
 #[derive(Clone, Debug, Default)]
 pub struct RouteTable {
+    registered: Option<Registered>,
     index: brz_http_router::RouteIndex,
     exclusions: brz_http_router::RouteIndex,
     admissions: Arc<[Option<AdmissionRule>]>,
@@ -100,6 +111,36 @@ impl RouteTable {
     #[must_use]
     pub fn empty() -> Self {
         Self::default()
+    }
+
+    /// Delegate method/path selection to the exact router used by the HTTP listener.
+    /// Protocol mounts match only their root, with an optional trailing slash.
+    #[cfg(feature = "http-gateway")]
+    #[must_use]
+    pub fn from_router<A: Send + Sync + 'static>(
+        router: Arc<brz_http_server::Router<A>>,
+        mounts: Vec<String>,
+    ) -> Self {
+        Self::dynamic(move |method, path| {
+            mounts
+                .iter()
+                .any(|mount| path == mount || path.strip_suffix('/') == Some(mount.as_str()))
+                || router.matches(method.as_str(), path)
+        })
+    }
+
+    /// Select the local service unconditionally, including on a router miss.
+    #[must_use]
+    pub fn all() -> Self {
+        Self::dynamic(|_, _| true)
+    }
+
+    fn dynamic(select: impl Fn(&Method, &str) -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            registered: Some(Registered(Arc::new(select))),
+            admissions: Arc::from([None]),
+            ..Self::default()
+        }
     }
 
     /// Validates and compiles route configuration.
@@ -157,18 +198,19 @@ impl RouteTable {
                 index,
                 exclusions,
                 admissions: admissions.into(),
+                registered: None,
             })
             .map_err(ConfigError::Route)
     }
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.index.is_empty()
+        self.len() == 0
     }
 
     #[must_use]
     pub fn len(&self) -> usize {
-        self.index.len()
+        self.admissions.len()
     }
 
     #[must_use]
@@ -185,6 +227,9 @@ impl RouteTable {
     /// Overlapping routes must
     /// declare the desired admission policy on the first matching entry.
     pub(crate) fn select(&self, method: &Method, path: &str) -> Option<usize> {
+        if let Some(registered) = &self.registered {
+            return (registered.0)(method, path).then_some(0);
+        }
         if self.is_excluded(method, path) {
             return None;
         }
