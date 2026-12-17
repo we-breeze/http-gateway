@@ -70,7 +70,7 @@ dependencies = [
 
 [[package]]
 name = "brz-http-gateway"
-version = "0.2.26"
+version = "0.2.27"
 dependencies = [
  "arc-swap",
  "brz-http-cors",
