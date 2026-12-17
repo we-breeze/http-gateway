@@ -191,8 +191,8 @@ dispatch and other status codes, including 504, do not trigger fallback.
 Ordinary migration routes without admission do not retry on either outcome.
 Recording requests retain their complete body and trailers in memory for this
 retry; responses and other proxy paths remain streamed. HTTP upgrade handshakes
-also use the connection-failure retry, but skip the 404 retry and keep the
-streaming tunnel after acceptance. Custom `MatchedService`
+follow the same retry rules until a backend accepts the upgrade. After a 101,
+the gateway streams the tunnel without retrying. Custom `MatchedService`
 implementations own their response handling.
 
 An acquired `AdmissionTicket` travels in request extensions and in the reserved
