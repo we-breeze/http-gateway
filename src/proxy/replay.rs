@@ -11,7 +11,7 @@ impl FallbackProxy {
             return self.forward(request, peer_addr).await;
         };
         // Keep the upgrade handle until an origin accepts the handshake.
-        // A failed connection must leave it available for the original path.
+        // A connect failure or a 404 must leave it available for the original path.
         let upgrade = is_upgrade(request.headers());
         let mut downstream_upgrade = upgrade.then(|| hyper::upgrade::on(&mut request));
         let (parts, body) = request.into_parts();
@@ -44,9 +44,7 @@ impl FallbackProxy {
             .try_forward_body(request, peer_addr, &mut downstream_upgrade)
             .await
         {
-            Ok(response) if !upgrade && response.status() == StatusCode::NOT_FOUND => {
-                drop(response)
-            }
+            Ok(response) if response.status() == StatusCode::NOT_FOUND => drop(response),
             Ok(response) => return response,
             // Connect errors occur before the HTTP request is dispatched.
             Err(ConnectFailure) => {}

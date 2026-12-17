@@ -180,15 +180,26 @@ async fn ordinary_migration_routes_do_not_replay_a_404() {
 
 #[tokio::test]
 async fn recording_connect_failure_preserves_the_fallback_upgrade_tunnel() {
-    recording_upgrade_preserves_empty_handshake(true).await;
+    recording_upgrade_preserves_empty_handshake(Recorder::Unreachable).await;
 }
 
 #[tokio::test]
 async fn recording_upgrade_preserves_the_bodyless_handshake() {
-    recording_upgrade_preserves_empty_handshake(false).await;
+    recording_upgrade_preserves_empty_handshake(Recorder::Accept).await;
 }
 
-async fn recording_upgrade_preserves_empty_handshake(unreachable: bool) {
+#[tokio::test]
+async fn recording_404_retries_the_upgrade_and_relays_both_directions() {
+    recording_upgrade_preserves_empty_handshake(Recorder::NotFound).await;
+}
+
+enum Recorder {
+    Accept,
+    Unreachable,
+    NotFound,
+}
+
+async fn recording_upgrade_preserves_empty_handshake(outcome: Recorder) {
     let original = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let original_origin = format!("http://{}", original.local_addr().unwrap())
         .parse()
@@ -198,17 +209,32 @@ async fn recording_upgrade_preserves_empty_handshake(unreachable: bool) {
     let recorder_origin = format!("http://{}", recorder.local_addr().unwrap())
         .parse()
         .unwrap();
-    let upstream = if unreachable {
-        original
-    } else {
-        recorder.listen(128).unwrap()
+    let accepted_by_recorder = matches!(outcome, Recorder::Accept);
+    let mut rejection = None;
+    let upstream = match outcome {
+        Recorder::Accept => recorder.listen(128).unwrap(),
+        Recorder::Unreachable => original,
+        Recorder::NotFound => {
+            let listener = recorder.listen(128).unwrap();
+            rejection = Some(tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let headers = head(&mut stream).await.to_ascii_lowercase();
+                assert!(headers.contains("upgrade: example"));
+                assert!(headers.contains("x-breeze-admission-token: ticket"));
+                stream
+                    .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                    .await
+                    .unwrap();
+            }));
+            original
+        }
     };
     let original_task = tokio::spawn(async move {
         let (mut stream, _) = upstream.accept().await.unwrap();
         let headers = head(&mut stream).await.to_ascii_lowercase();
         assert!(headers.starts_with("get /upgrade http/1.1"));
         assert!(headers.contains("upgrade: example"));
-        assert_eq!(headers.contains("x-breeze-admission"), !unreachable);
+        assert_eq!(headers.contains("x-breeze-admission"), accepted_by_recorder);
         // Strict WebSocket servers reject a request body even when its
         // declared length is zero. Buffering an empty request must not add it.
         assert!(!headers.contains("content-length:"));
@@ -250,6 +276,9 @@ async fn recording_upgrade_preserves_empty_handshake(unreachable: bool) {
     tokio::time::timeout(Duration::from_secs(3), async {
         let mut stream = TcpStream::connect(address).await.unwrap();
         stream.write_all(b"GET /upgrade HTTP/1.1\r\nHost: public.example\r\nConnection: upgrade\r\nUpgrade: example\r\n\r\n").await.unwrap();
+        if let Some(task) = rejection {
+            task.await.unwrap();
+        }
         assert!(head(&mut stream).await.starts_with("HTTP/1.1 101"));
         stream.write_all(b"ping").await.unwrap();
         let mut message = [0; 4];
